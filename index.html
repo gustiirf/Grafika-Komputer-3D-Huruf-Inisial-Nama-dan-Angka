@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAF-9 Interaktif Final (Dengan Material & Pencahayaan)</title>
+    <script type="text/javascript" src="gl-matrix-min.js"></script>
+    <script type="text/javascript" src="data.js"></script>
+    <script type="text/javascript" src="IOHandler.js"></script>
+    <script type="text/javascript" src="main.js"></script>
+</head>
+<body onload="main()">
+    <h2 style="font-family: sans-serif; text-align: center;">WebGL Material - Drag Mouse & Spasi</h2>
+    <canvas id="myCanvas" style="border: 1px solid black; display: block; margin: auto; cursor: grab;" width="750px" height="650px">
+    </canvas>
+
+    <script id="vertexShader" type="notjs">
+        attribute vec3 aPosition;
+        attribute vec3 aNormal;
+
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        uniform mat4 uModel;
+        uniform mat4 uNormalMatrix;
+
+        varying vec3 vNormal;
+        varying vec3 vPosition;
+
+        void main(){
+            gl_Position = uProj * uView * uModel * vec4(aPosition, 1.0);
+            vPosition = (uModel * vec4(aPosition, 1.0)).xyz;
+            vNormal = normalize((uNormalMatrix * vec4(aNormal, 0.0)).xyz);
+        }
+    </script>
+
+    <script id="fragmentShader" type="notjs">
+        precision mediump float;
+
+        // Struct untuk properti material
+        struct Material {
+            vec3 ambient;
+            vec3 diffuse;
+            vec3 specular;
+            float shininess;
+        };
+
+        // Struct untuk properti cahaya
+        struct Light {
+            vec3 position;
+            vec3 color;
+        };
+
+        varying vec3 vNormal;
+        varying vec3 vPosition;
+
+        uniform vec3 uViewPosition;
+        uniform Material uMaterial; // Uniform untuk material objek
+        uniform Light uLight;      // Uniform untuk sumber cahaya
+
+        void main() {
+            // 1. Ambient Lighting
+            vec3 ambient = uLight.color * uMaterial.ambient;
+
+            // 2. Diffuse Lighting
+            vec3 norm = normalize(vNormal);
+            vec3 lightDir = normalize(uLight.position - vPosition);
+            float diff = max(dot(norm, lightDir), 0.0);
+            vec3 diffuse = uLight.color * (diff * uMaterial.diffuse);
+
+            // 3. Specular Lighting (Kilau)
+            vec3 viewDir = normalize(uViewPosition - vPosition);
+            vec3 reflectDir = reflect(-lightDir, norm);
+            float spec = pow(max(dot(viewDir, reflectDir), 0.0), uMaterial.shininess);
+            vec3 specular = uLight.color * (spec * uMaterial.specular);
+
+            // Gabungkan semua komponen
+            vec3 result = ambient + diffuse + specular;
+            gl_FragColor = vec4(result, 1.0);
+        }
+    </script>
+</body>
+</html>
